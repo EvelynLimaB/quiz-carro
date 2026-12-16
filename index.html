@@ -38,8 +38,7 @@
         if (!response.ok) throw new Error('Falha ao buscar ' + path + ': ' + response.status);
         return response.text();
       }));
-      const base64 = responses.join('').replace(/\\s/g, '');
-      const binary = atob(base64);
+      const binary = atob(responses.join(''));
       const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
       if (typeof DecompressionStream === 'undefined') {
         throw new Error('Este navegador não oferece suporte à descompressão necessária.');
