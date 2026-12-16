@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111111">
+  <meta name="description" content="Responda 40 perguntas e descubra qual carro combina com a sua personalidade.">
+  <meta property="og:title" content="Qual carro você seria?">
+  <meta property="og:description" content="Um quiz de personalidade com carros de vários estilos e épocas.">
+  <title>Qual carro você seria?</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #111; color: #f6f3ed; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; }
+    main { width: min(620px, 100%); text-align: center; }
+    h1 { font-size: clamp(1.8rem, 6vw, 3rem); margin-bottom: 12px; }
+    p { color: #c9c4bc; line-height: 1.6; }
+    .loader { width: 38px; height: 38px; border: 3px solid #49443d; border-top-color: #f6f3ed; border-radius: 50%; margin: 28px auto; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Qual carro você seria?</h1>
+    <p id="status">Preparando o quiz...</p>
+    <div class="loader" aria-hidden="true"></div>
+    <noscript>Este quiz precisa de JavaScript ativado.</noscript>
+  </main>
+  <script>
+  (async () => {
+    const status = document.getElementById('status');
+    try {
+      const paths = Array.from({ length: 9 }, (_, i) =>
+        'payload/part' + String(i).padStart(2, '0') + '.txt'
+      );
+      const responses = await Promise.all(paths.map(async path => {
+        const response = await fetch(path, { cache: 'no-store' });
+        if (!response.ok) throw new Error('Falha ao buscar ' + path + ': ' + response.status);
+        return response.text();
+      }));
+      const base64 = responses.join('').replace(/\\s/g, '');
+      const binary = atob(base64);
+      const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+      if (typeof DecompressionStream === 'undefined') {
+        throw new Error('Este navegador não oferece suporte à descompressão necessária.');
+      }
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      const html = await new Response(stream).text();
+      if (!html.toLowerCase().includes('<html') || !html.includes('</html>')) {
+        throw new Error('O conteúdo do quiz parece incompleto.');
+      }
+      document.open();
+      document.write(html);
+      document.close();
+    } catch (error) {
+      console.error(error);
+      status.textContent = 'Não foi possível carregar o quiz. Atualize a página ou tente em outro navegador.';
+      const loader = document.querySelector('.loader');
+      if (loader) loader.hidden = true;
+    }
+  })();
+  </script>
+</body>
+</html>
